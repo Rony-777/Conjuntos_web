@@ -1,0 +1,29 @@
+node_modules/
+dist/
+build/
+.turbo/
+coverage/
+*.log
+.DS_Store
+
+# env
+.env
+.env.local
+.env.*.local
+!.env.example
+
+# vite
+apps/web/dist/
+apps/web/.vite/
+
+# nest
+apps/api/dist/
+*.tsbuildinfo
+
+# prisma
+apps/api/prisma/*.db
+
+# editor
+.idea/
+.vscode/*
+!.vscode/extensions.json

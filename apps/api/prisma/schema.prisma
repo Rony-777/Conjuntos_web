@@ -1,0 +1,419 @@
+// Schema de datos — Sistema de gestión de conjuntos residenciales.
+// Reglas: nunca se borra físicamente (soft-delete vía `deletedAt`).
+// Multi-tenant: toda entidad de negocio referencia `conjuntoId`; el backend
+// SIEMPRE filtra por conjunto del usuario autenticado (excepto SUPERADMIN).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Rol {
+  SUPERADMIN
+  ADMIN
+  VIGILANTE
+}
+
+enum EstadoUsuario {
+  ACTIVO
+  BLOQUEADO
+}
+
+enum TipoResidente {
+  PROPIETARIO
+  INQUILINO
+}
+
+enum EstadoVisita {
+  ACTIVA
+  FINALIZADA
+}
+
+enum EstadoVehiculo {
+  PENDIENTE
+  APROBADO
+  BLOQUEADO
+}
+
+enum TipoVehiculo {
+  CARRO
+  MOTO
+  BICICLETA
+  OTRO
+}
+
+enum TipoParqueadero {
+  RESIDENTE
+  VISITANTE
+}
+
+enum EstadoParqueadero {
+  LIBRE
+  OCUPADO
+  RESERVADO
+}
+
+enum TipoComunicado {
+  INFORMATIVO
+  MANTENIMIENTO
+  EMERGENCIA
+}
+
+enum Prioridad {
+  BAJA
+  MEDIA
+  ALTA
+  URGENTE
+}
+
+enum EstadoPQRS {
+  ABIERTA
+  EN_PROCESO
+  RESUELTA
+  CERRADA
+}
+
+enum TipoIncidente {
+  RUIDO
+  PELEA
+  INTRUSION
+  DANOS
+  EMERGENCIA_MEDICA
+}
+
+enum AccionLog {
+  CREO
+  EDITO
+  ELIMINO
+  APROBO
+  BLOQUEO
+  SUSPENDIO
+  RESTAURO
+  LOGIN
+  LOGOUT
+}
+
+model Conjunto {
+  id        String    @id @default(uuid())
+  nombre    String
+  nit       String?
+  direccion String?
+  ciudad    String?
+  telefono  String?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  usuarios     Usuario[]
+  torres       Torre[]
+  apartamentos Apartamento[]
+  propietarios Propietario[]
+  inquilinos   Inquilino[]
+  visitas      Visita[]
+  vehiculos    Vehiculo[]
+  parqueaderos Parqueadero[]
+  comunicados  Comunicado[]
+  pqrs         PQRS[]
+  paquetes     Paquete[]
+  incidentes   Incidente[]
+  logs         ActionLog[]
+
+  @@index([deletedAt])
+}
+
+model Usuario {
+  id           String        @id @default(uuid())
+  nombre       String
+  email        String        @unique
+  passwordHash String
+  rol          Rol
+  estado       EstadoUsuario @default(ACTIVO)
+  conjuntoId   String?
+  conjunto     Conjunto?     @relation(fields: [conjuntoId], references: [id])
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  deletedAt    DateTime?
+
+  refreshTokens RefreshToken[]
+  comunicados   Comunicado[]
+  incidentes    Incidente[]
+  logs          ActionLog[]
+
+  @@index([conjuntoId])
+  @@index([deletedAt])
+}
+
+model RefreshToken {
+  id        String   @id @default(uuid())
+  usuarioId String
+  usuario   Usuario  @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  tokenHash String   @unique
+  expiresAt DateTime
+  revoked   Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([usuarioId])
+}
+
+model Torre {
+  id          String    @id @default(uuid())
+  conjuntoId  String
+  conjunto    Conjunto  @relation(fields: [conjuntoId], references: [id])
+  nombre      String
+  descripcion String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  deletedAt   DateTime?
+
+  apartamentos Apartamento[]
+  visitas      Visita[]
+  paquetes     Paquete[]
+
+  @@index([conjuntoId])
+  @@index([deletedAt])
+}
+
+model Apartamento {
+  id            String    @id @default(uuid())
+  conjuntoId    String
+  conjunto      Conjunto  @relation(fields: [conjuntoId], references: [id])
+  torreId       String
+  torre         Torre     @relation(fields: [torreId], references: [id])
+  numero        String
+  nombreTitular String?
+  telefono      String?
+  cedula        String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  deletedAt     DateTime?
+
+  propietarios ApartamentoPropietario[]
+  inquilinos   ApartamentoInquilino[]
+  visitas      Visita[]
+  paquetes     Paquete[]
+
+  @@index([conjuntoId])
+  @@index([torreId])
+  @@index([deletedAt])
+}
+
+model Propietario {
+  id         String    @id @default(uuid())
+  conjuntoId String
+  conjunto   Conjunto  @relation(fields: [conjuntoId], references: [id])
+  nombre     String
+  telefono   String?
+  cedula     String
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+  deletedAt  DateTime?
+
+  apartamentos ApartamentoPropietario[]
+
+  @@index([conjuntoId])
+  @@index([deletedAt])
+}
+
+model Inquilino {
+  id         String    @id @default(uuid())
+  conjuntoId String
+  conjunto   Conjunto  @relation(fields: [conjuntoId], references: [id])
+  nombre     String
+  telefono   String?
+  cedula     String
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+  deletedAt  DateTime?
+
+  apartamentos ApartamentoInquilino[]
+
+  @@index([conjuntoId])
+  @@index([deletedAt])
+}
+
+// Propietario <-> Apartamento (un propietario puede tener varios apartamentos).
+model ApartamentoPropietario {
+  apartamentoId String
+  apartamento   Apartamento @relation(fields: [apartamentoId], references: [id])
+  propietarioId String
+  propietario   Propietario @relation(fields: [propietarioId], references: [id])
+  createdAt     DateTime    @default(now())
+
+  @@id([apartamentoId, propietarioId])
+}
+
+// Inquilino <-> Apartamento (un apartamento puede tener varios inquilinos).
+model ApartamentoInquilino {
+  apartamentoId String
+  apartamento   Apartamento @relation(fields: [apartamentoId], references: [id])
+  inquilinoId   String
+  inquilino     Inquilino   @relation(fields: [inquilinoId], references: [id])
+  createdAt     DateTime    @default(now())
+
+  @@id([apartamentoId, inquilinoId])
+}
+
+model Visita {
+  id              String       @id @default(uuid())
+  conjuntoId      String
+  conjunto        Conjunto     @relation(fields: [conjuntoId], references: [id])
+  visitanteNombre String
+  cedula          String?
+  placa           String?
+  torreId         String?
+  torre           Torre?       @relation(fields: [torreId], references: [id])
+  apartamentoId   String?
+  apartamento     Apartamento? @relation(fields: [apartamentoId], references: [id])
+  fechaEntrada    DateTime     @default(now())
+  fechaSalida     DateTime?
+  estado          EstadoVisita @default(ACTIVA)
+  frecuente       Boolean      @default(false)
+  bloqueado       Boolean      @default(false)
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+  deletedAt       DateTime?
+
+  @@index([conjuntoId])
+  @@index([estado])
+  @@index([deletedAt])
+}
+
+model Vehiculo {
+  id                String         @id @default(uuid())
+  conjuntoId        String
+  conjunto          Conjunto       @relation(fields: [conjuntoId], references: [id])
+  placa             String
+  propietarioNombre String?
+  tipo              TipoVehiculo   @default(CARRO)
+  color             String?
+  estado            EstadoVehiculo @default(PENDIENTE)
+  parqueaderoId     String?        @unique
+  parqueadero       Parqueadero?   @relation(fields: [parqueaderoId], references: [id])
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+  deletedAt         DateTime?
+
+  @@index([conjuntoId])
+  @@index([placa])
+  @@index([deletedAt])
+}
+
+model Parqueadero {
+  id         String            @id @default(uuid())
+  conjuntoId String
+  conjunto   Conjunto          @relation(fields: [conjuntoId], references: [id])
+  codigo     String
+  tipo       TipoParqueadero   @default(RESIDENTE)
+  estado     EstadoParqueadero @default(LIBRE)
+  asignadoA  String?
+  createdAt  DateTime          @default(now())
+  updatedAt  DateTime          @updatedAt
+  deletedAt  DateTime?
+
+  vehiculo Vehiculo?
+
+  @@index([conjuntoId])
+  @@index([deletedAt])
+}
+
+model Comunicado {
+  id             String         @id @default(uuid())
+  conjuntoId     String
+  conjunto       Conjunto       @relation(fields: [conjuntoId], references: [id])
+  titulo         String
+  contenido      String
+  tipo           TipoComunicado @default(INFORMATIVO)
+  prioridad      Prioridad      @default(MEDIA)
+  pdfUrl         String?
+  programadoPara DateTime?
+  creadoPorId    String
+  creadoPor      Usuario        @relation(fields: [creadoPorId], references: [id])
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+  deletedAt      DateTime?
+
+  @@index([conjuntoId])
+  @@index([deletedAt])
+}
+
+model PQRS {
+  id          String     @id @default(uuid())
+  conjuntoId  String
+  conjunto    Conjunto   @relation(fields: [conjuntoId], references: [id])
+  asunto      String
+  descripcion String
+  estado      EstadoPQRS @default(ABIERTA)
+  prioridad   Prioridad  @default(MEDIA)
+  respuesta   String?
+  evidencias  String[]
+  creadoPor   String?
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+  deletedAt   DateTime?
+
+  @@index([conjuntoId])
+  @@index([estado])
+  @@index([deletedAt])
+}
+
+model Paquete {
+  id             String       @id @default(uuid())
+  conjuntoId     String
+  conjunto       Conjunto     @relation(fields: [conjuntoId], references: [id])
+  torreId        String?
+  torre          Torre?       @relation(fields: [torreId], references: [id])
+  apartamentoId  String?
+  apartamento    Apartamento? @relation(fields: [apartamentoId], references: [id])
+  descripcion    String
+  fechaRecibido  DateTime     @default(now())
+  entregado      Boolean      @default(false)
+  fechaEntregado DateTime?
+  recibidoPor    String?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  deletedAt      DateTime?
+
+  @@index([conjuntoId])
+  @@index([deletedAt])
+}
+
+model Incidente {
+  id             String        @id @default(uuid())
+  conjuntoId     String
+  conjunto       Conjunto      @relation(fields: [conjuntoId], references: [id])
+  tipo           TipoIncidente
+  descripcion    String
+  fotos          String[]
+  responsable    String?
+  fecha          DateTime      @default(now())
+  reportadoPorId String?
+  reportadoPor   Usuario?      @relation(fields: [reportadoPorId], references: [id])
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  deletedAt      DateTime?
+
+  @@index([conjuntoId])
+  @@index([deletedAt])
+}
+
+model ActionLog {
+  id            String    @id @default(uuid())
+  conjuntoId    String?
+  conjunto      Conjunto? @relation(fields: [conjuntoId], references: [id])
+  usuarioId     String
+  usuario       Usuario   @relation(fields: [usuarioId], references: [id])
+  usuarioNombre String
+  accion        AccionLog
+  entidad       String
+  entidadId     String?
+  detalle       String?
+  createdAt     DateTime  @default(now())
+
+  @@index([conjuntoId])
+  @@index([usuarioId])
+  @@index([createdAt])
+}

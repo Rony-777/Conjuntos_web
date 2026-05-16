@@ -1,0 +1,24 @@
+{
+  "name": "conjuntos-web",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Sistema de gestión multi-tenant para conjuntos residenciales — dashboard web administrativo (Superadmin / Administrador)",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "build:shared": "npm run build --workspace @conjuntos/shared",
+    "dev:web": "npm run dev --workspace @conjuntos/web",
+    "dev:api": "npm run build:shared && npm run start:dev --workspace @conjuntos/api",
+    "build": "npm run build --workspaces --if-present",
+    "db:up": "docker compose up -d db",
+    "db:down": "docker compose down",
+    "db:migrate": "npm run prisma:migrate --workspace @conjuntos/api",
+    "db:seed": "npm run prisma:seed --workspace @conjuntos/api",
+    "lint": "npm run lint --workspaces --if-present"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

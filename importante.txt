@@ -1,0 +1,217 @@
+Tecnologias a usar : FRONTEND WEB-responsive (Administración)
+Recomendación:
+React
+Vite
+TypeScript
+Tailwind CSS
+shadcn/ui 
+
+BACKEND
+NestJS
+
+BASE DE DATOS
+PostgreSQL
+
+AUTENTICACIÓN
+Recomendación:
+JWT
+Refresh Tokens
+bcrypt
+
+La aplicacion va contar con torres de apartamentos ,cada apartamento va a tener un id ,numero de apartamento ,nombre del titular,telefono,cedula,
+cada apartamento puede tener arrendados/inquilinos(es lo mismo) y propietarios , cada propietario puede tener varios apartamentos y cada apartamento puede tener varios inquilinos 
+ cada inquilino tiene un id,nombre,telefono,cedula
+
+
+ ---administrador---
+ El administrador va a tener una lista de torres y podra agregar torres y eliminar torres 
+ el administrador va a tener una lista de propietarios y podra agregar propietarios y eliminar propietarios 
+ el administrador va a tener una lista de inquilinos y podra agregar inquilinos y eliminar inquilinos 
+ el administrador va a tener una lista de apartamentos y podra agregar apartamentos y eliminar apartamentos 
+
+En todas estas debera ser un CRUD.
+
+---Vigilantes---
+El vigilante va a tener una lista de torres y podra ver las torres 
+ el vigilante va a tener una lista de propietarios y podra ver los propietarios 
+ el vigilante va a tener una lista de inquilinos y podra ver los inquilinos 
+ el vigilante va a tener una lista de apartamentos y podra ver los apartamentos 
+
+en todas solo podra ver no podra editar ni eliminar ni agregar nada
+
+
+---comunicacion---
+El administrador podra llamar a los propietarios o inquilinos o vigilantes
+El vigilante podra llamar a los propietarios o inquilinos o administradores
+
+
+
+---Login---
+Login web solo para superadmin y administradores:
+El login contara con un formulario de usuario y contrasena.TEndra un link para restablecer la contrasena.
+Respuesta del backend:
+Devuelve:
+
+access token (JWT corto)
+refresh token (largo)
+user info:
+id
+nombre
+rol
+conjunto_id (si aplica)
+Cosas que DEBE tener el login (importante)
+1. Control de sesión
+logout forzado
+expiración JWT (15–30 min)
+refresh token (7–30 días)
+2.
+Seguridad básica obligatoria
+bcrypt para contraseñas
+HTTPS obligatorio
+tokens firmados
+rotación de refresh token
+
+POST /auth/login
+POST /auth/refresh
+POST /auth/logout
+GET  /auth/me
+----Dashboard-----
+CRUD De los administradores y conjuntos existentes (Como superadmin),Ten en cuenta que no se debe borrar ningun registro sino hacer un softDElete
+ejemplo : UPDATE usuarios
+SET deleted_at = NOW()
+WHERE id = 5;
+Filtro para realizar busquedas por conjunto,torre,apartamento
+filtro para administradores Nombre,Conjunto,activos,bloqueados
+filtro para vigilantes nombre,conjunto,activos,bloqueados
+
+----administrador Conjuntos----
+
+Funciones para la tabla de residentes (propietarios/inquilinos)
+crear propietario
+crear inquilino
+editar datos
+suspender acceso
+
+
+Funciones Visitas
+historial visitas
+visitas activas
+visitantes frecuentes
+visitantes bloqueados
+Filtros útiles
+fecha
+torre
+apartamento
+cédula
+placa
+
+
+Funciones para gestion de vehículos
+aprobar vehículos
+bloquear vehículos
+historial ingreso
+asignar parqueadero
+
+Datos
+placa
+propietario
+tipo
+color
+ 
+ Gestión de Vigilantes
+Funciones
+crear usuario
+ver incidentes reportados
+
+Comunicados
+
+Funciones
+crear comunicado
+programar envío
+adjuntar PDF
+marcar prioridad
+Tipos
+informativo
+mantenimiento
+emergencia
+
+PQRS
+
+
+Funciones
+responder
+cambiar estado
+asignar prioridad
+adjuntar evidencias
+Estados
+ABIERTA
+EN_PROCESO
+RESUELTA
+CERRADA
+Prioridades
+BAJA
+MEDIA
+ALTA
+URGENTE
+
+
+Gestión de Paquetería
+
+Muy útil en conjuntos.
+
+Funciones
+historial
+Filtro por fecha,entregado,torre,apto.
+
+Bitácora de Incidentes
+
+Esto es importante legalmente.
+
+Funciones
+registrar incidente
+fotos
+descripción
+responsable
+Tipos
+ruido
+pelea
+intrusión
+daños
+emergencia médica
+
+Parqueaderos
+Funciones
+asignar cupos
+disponibilidad
+visitantes
+reservas
+
+
+1. Exportar Excel/PDF
+
+Muy usado por administración.
+
+2. Filtros avanzados
+
+Necesarios.
+
+3. Logs de acciones
+
+Quién:
+
+aprobó
+eliminó
+suspendió
+
+
+Seguridad importante
+
+El admin:
+
+SOLO debe ver su conjunto.
+
+El backend SIEMPRE debe filtrar por:
+
+conjunto_id
+
+Aunque el frontend oculte cosas.

@@ -1,0 +1,68 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/*
+ * Sistema de diseño inspirado en style-example.png:
+ * fondo gris muy claro, tarjetas blancas redondeadas con sombra suave,
+ * verde/teal profundo para elementos destacados, acento verde brillante.
+ */
+@layer base {
+  :root {
+    --background: 150 16% 97%;
+    --foreground: 165 25% 12%;
+
+    --card: 0 0% 100%;
+    --card-foreground: 165 25% 12%;
+
+    --primary: 162 42% 15%;
+    --primary-foreground: 150 30% 96%;
+
+    --brand: 152 55% 40%;
+    --brand-foreground: 0 0% 100%;
+
+    --secondary: 150 14% 94%;
+    --secondary-foreground: 165 25% 18%;
+
+    --muted: 150 12% 95%;
+    --muted-foreground: 165 10% 42%;
+
+    --accent: 152 50% 94%;
+    --accent-foreground: 162 42% 18%;
+
+    --destructive: 0 72% 51%;
+    --destructive-foreground: 0 0% 100%;
+
+    --border: 165 14% 90%;
+    --input: 165 14% 88%;
+    --ring: 152 55% 40%;
+
+    --sidebar: 0 0% 100%;
+    --sidebar-foreground: 165 12% 38%;
+    --sidebar-active: 162 42% 15%;
+
+    --radius: 0.85rem;
+  }
+
+  * {
+    @apply border-border;
+  }
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+  }
+}
+
+@layer components {
+  .card-surface {
+    @apply rounded-[var(--radius)] border border-border bg-card shadow-card;
+  }
+  .focus-ring {
+    @apply outline-none ring-offset-2 ring-offset-background focus-visible:ring-2 focus-visible:ring-ring;
+  }
+}

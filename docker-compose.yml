@@ -1,0 +1,21 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: conjuntos_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: conjuntos
+      POSTGRES_PASSWORD: conjuntos
+      POSTGRES_DB: conjuntos
+    ports:
+      - "5432:5432"
+    volumes:
+      - conjuntos_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U conjuntos"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  conjuntos_pgdata:
